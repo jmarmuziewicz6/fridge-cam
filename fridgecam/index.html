@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRIDGE-CAM</title>
+<meta name="claude:search" content="FRIDGE-CAM to aplikacja do zarządzania żywnością w domu: lista produktów w lodówce z kolorowymi terminami ważności, dodawanie produktów ręcznie lub przez demo skanu paragonu, przepisy dopasowane do zawartości lodówki, lista zakupów i statystyki marnowania jedzenia. Wygląda jak zielono-biała aplikacja mobilna z dolnym paskiem nawigacji. Podobna do aplikacji typu food tracker, pantry manager czy anti food waste.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16a34a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FRIDGE-CAM">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1711);--page:light-dark(#0f3d27,#06100b);--ink:light-dark(#13261b,#e6f4ea);--mute:light-dark(#5b6f63,#93a99b);--card:light-dark(#f4f9f5,#132219);--line:light-dark(#dcebe1,#22382a);--g:#16a34a;--gd:light-dark(#15803d,#4ade80);--gl:light-dark(#dcfce7,#163a24);--red:light-dark(#dc2626,#f87171);--redl:light-dark(#fee2e2,#3b1616);--or:light-dark(#c2410c,#fb923c);--orl:light-dark(#ffedd5,#3a2412);--okl:light-dark(#dcfce7,#163a24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:flex;justify-content:center;gap:56px;align-items:flex-start;min-height:100dvh}
+aside{display:none;color:#e7f7ec;max-width:380px;padding-top:12vh;position:sticky;top:0}
+aside h1{font-size:52px;line-height:1.05;margin:18px 0 10px;font-weight:800;letter-spacing:-.02em}
+aside p{color:#b6d9c2;font-size:18px;margin:0 0 24px}
+aside ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+aside li{display:flex;gap:12px;align-items:center;font-size:16px}
+aside li span{width:36px;height:36px;border-radius:10px;background:#1c5a3a;display:grid;place-items:center;flex:none}
+aside small{display:block;margin-top:28px;color:#88b598;font-size:13px}
+.app{width:100%;max-width:440px;height:100dvh;overflow:hidden;background:var(--bg);position:relative;display:flex;flex-direction:column}
+@media(min-width:900px){aside{display:block}.wrap{padding:28px}.app{min-height:860px;height:calc(100dvh - 56px);border-radius:36px;overflow:hidden;box-shadow:0 30px 80px #0008;border:8px solid #071b11}}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:.01em}
+.logo i{width:38px;height:38px;border-radius:12px;background:var(--g);color:#fff;display:grid;place-items:center}
+.top small{color:var(--mute);font-size:13px;text-align:right}
+main{flex:1;overflow-y:auto;padding:4px 16px 96px}
+nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px 4px 10px}
+nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);padding:6px 0;min-height:52px;border-radius:12px}
+nav button.on{color:var(--gd);font-weight:600}
+nav button.on svg{background:var(--gl);border-radius:10px}
+nav svg{width:44px;height:30px;padding:3px 10px}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h2{font-size:26px;line-height:1.1;margin:8px 0 14px;font-weight:700}
+.btn{border:0;border-radius:14px;padding:12px 16px;min-height:44px;font-weight:600;background:var(--g);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.w{width:100%}
+input,select{width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:44px}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.demo{font-size:13px;color:var(--mute);text-align:center;margin:14px 0 0}
+</style>
+<div class="wrap">
+<aside>
+<div class="logo"><i><svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 9.5h14M8.5 5.5v2"/><circle cx="12" cy="15.3" r="2.6"/></svg></i>FRIDGE-CAM</div>
+<h1>Mniej wyrzucasz, więcej oszczędzasz.</h1>
+<p>Inteligentny system zarządzania żywnością w gospodarstwie domowym.</p>
+<ul>
+<li><span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6M9 12h6"/></svg></span>Skan paragonu i zdjęcia zakupów</li>
+<li><span><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>Kontrola terminów przydatności</li>
+<li><span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3"/></svg></span>Przepisy z tego, co masz</li>
+<li><span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>Statystyki oszczędności</li>
+</ul>
+<small>Projekt zaliczeniowy · Przedsiębiorczość i współpraca w zespole</small>
+</aside>
+
+<div class="app">
+<div class="top">
+<div class="logo"><i><svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 9.5h14M8.5 5.5v2"/><circle cx="12" cy="15.3" r="2.6"/></svg></i>FRIDGE-CAM</div>
+<small id="today"></small>
+</div>
+<style>
+.banner{background:var(--orl);border-radius:18px;padding:14px 16px;display:grid;gap:4px;margin-bottom:12px}
+.banner b{color:var(--or);font-size:14px}
+.banner p{margin:0;font-weight:600;font-size:17px;line-height:1.3}
+.banner button{justify-self:start;background:none;border:0;color:var(--or);font-weight:700;padding:6px 0;min-height:36px}
+.hero{background:var(--g);color:#fff;border-radius:22px;padding:16px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.hero div{display:grid}.hero b{font-size:30px;line-height:1.1}.hero span{font-size:13px;opacity:.85}
+.chips{display:flex;gap:8px;padding:10px 0 4px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row select{flex:1}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;margin-top:6px}
+.seg button{border:0;background:none;border-radius:11px;padding:8px 2px;font-size:13px;min-height:40px;color:var(--mute)}
+.seg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 4px #0002}
+.list{display:grid;gap:10px;margin-top:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.info b{display:block;font-size:17px;line-height:1.2}
+.info small{color:var(--mute);font-size:13px}
+.badge{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.s-red{background:var(--redl);color:var(--red)}.s-or{background:var(--orl);color:var(--or)}.s-ok{background:var(--okl);color:var(--gd)}
+.acts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.acts button{border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:40px;font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center;justify-content:center}
+.acts .ok{color:var(--gd)}.acts .bad{color:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+</style>
+<main id="main"></main>
+<style>
+.scanbox{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.scanbtn{background:var(--gl);color:var(--gd);border-radius:18px;padding:16px 12px;display:grid;gap:8px;justify-items:center;text-align:center;font-weight:700;font-size:15px;cursor:pointer;border:1px dashed color-mix(in srgb,var(--g) 50%,transparent);min-height:44px}
+.scanbtn svg{width:34px;height:34px}
+.scanbtn input{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:18px}
+.panel h3{margin:0 0 4px;font-size:18px}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:12px;float:right;margin-left:10px}
+.spin{width:36px;height:36px;border:4px solid var(--gl);border-top-color:var(--g);border-radius:50%;animation:sp 1s linear infinite;margin:16px auto}
+@keyframes sp{to{transform:rotate(1turn)}}
+.det{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);clear:both}
+.det input{width:22px;height:22px;min-height:0;accent-color:var(--g);flex:none}
+.det div{flex:1}.det small{color:var(--mute);display:block;font-size:13px}
+.form{display:grid;gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{font-size:13px;color:var(--gd);margin:-4px 0 0}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+.rec h3{margin:0;font-size:19px;line-height:1.2}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;font-size:13px;color:var(--mute)}
+.meta .badge{font-size:12px}
+.ings{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ing{font-size:14px;border-radius:10px;padding:5px 10px;border:1px solid var(--line)}
+.ing.have{background:var(--okl);color:var(--gd);border-color:transparent}
+.ing.miss{color:var(--mute);border-style:dashed}
+.ing em{font-style:normal;font-size:12px;opacity:.8}
+details summary{cursor:pointer;font-weight:600;color:var(--gd);padding:6px 0;min-height:36px}
+details ol{margin:6px 0 10px;padding-left:22px}
+details li{margin-bottom:4px}
+.rec h3{font-size:20px}
+.rdesc{margin:4px 0 10px;color:var(--mute);font-size:15px;line-height:1.4}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;gap:5px;align-items:center;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px}
+.save{margin-top:10px;background:var(--orl);color:var(--or);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.havebar{margin-top:12px;font-size:13px;color:var(--mute)}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--g);border-radius:4px}
+.ilist{list-style:none;padding:0;margin:10px 0 6px}
+.ilist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ilist .st{width:22px;height:22px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center}
+.ilist li.miss .st{background:none;border:2px dashed var(--line)}
+.ilist li.miss{color:var(--mute)}
+.ilist em{font-style:normal;font-size:12px;color:var(--mute)}
+.ilist .soon{font-size:11px;background:var(--orl);color:var(--or);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.ilist .q{color:var(--mute);font-size:14px;white-space:nowrap}
+.z{font-size:13px;color:var(--mute);margin:4px 0 6px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:8px 0 10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;margin-bottom:10px;line-height:1.45}
+ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--gl);color:var(--gd);display:grid;place-items:center;font-weight:700;font-size:14px}
+.tip{background:var(--gl);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}
+.tip b{color:var(--gd)}
+.rbtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;align-items:center}
+.rbtn .btn{padding:10px 8px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+.allok{color:var(--gd);font-weight:600;font-size:15px;text-align:center}
+.shopadd{display:flex;gap:8px}
+.shopadd input{flex:1}
+.warn{background:var(--orl);color:var(--or);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px;font-weight:500}
+.sitem{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.sitem .cb{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;flex:none;padding:0;color:#fff}
+.sitem.done .cb{background:var(--g);border-color:var(--g)}
+.sitem.done span{text-decoration:line-through;color:var(--mute)}
+.sitem span{flex:1;font-size:16px}
+.mini{border:0;background:var(--gl);color:var(--gd);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;min-height:36px}
+.del{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;font-size:20px}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile b{display:block;font-size:34px;line-height:1.1}
+.tile span{font-size:14px;color:var(--mute)}
+.tile.big{background:var(--g);color:#fff;border:0}.tile.big span{color:#e0f7e8}
+.cheer{background:var(--gl);color:var(--gd);border-radius:18px;padding:14px 16px;font-weight:600;font-size:17px;margin:12px 0}
+.wk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 10px;align-items:center;margin-bottom:10px;font-size:13px}
+.bar{height:14px;border-radius:7px;display:flex;align-items:center}
+.bar i{font-style:normal;font-size:12px;font-weight:700;padding-left:calc(100% + 6px);white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+.toast{position:absolute;left:12px;right:12px;bottom:84px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;z-index:20;box-shadow:0 8px 24px #0004}
+.toast button{background:none;border:0;color:#4ade80;font-weight:700;min-height:36px}
+.modal{position:absolute;inset:0;background:#0009;display:grid;place-items:center;padding:20px;z-index:30}
+.modal>div{background:var(--bg);border-radius:24px;padding:22px;max-width:380px;width:100%}
+.notif{position:absolute;top:10px;left:10px;right:10px;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 14px 40px #0005;animation:nin .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes nin{from{transform:translateY(-130%);opacity:0}}
+.nhead{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.nhead i{width:22px;height:22px;border-radius:7px;background:var(--g);color:#fff;display:grid;place-items:center}
+.nhead span{flex:1;font-weight:600;color:var(--ink)}
+.notif b{display:block;font-size:16px;line-height:1.3}
+.notif p{margin:2px 0 10px;font-size:14px;color:var(--mute)}
+.nbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nbtn button{border:0;border-radius:12px;min-height:40px;font-weight:600;font-size:14px;background:var(--card);color:var(--ink)}
+.nbtn button:first-child{background:var(--g);color:#fff}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr) auto 48px;gap:8px;align-items:center;margin:6px 0 4px}
+.step button{height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:600}
+.step input{text-align:center;font-size:22px;font-weight:700;height:48px}
+.step span{font-weight:600;color:var(--mute)}
+.left{font-size:14px;color:var(--mute);margin:4px 0 6px}
+.modal h3{margin:0 0 8px;font-size:22px;line-height:1.2}
+.modal p{margin:0 0 16px;color:var(--mute)}
+.modal .btn{margin-top:8px}
+</style>
+<nav id="nav"></nav>
+<div id="layer"></div>
+</div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const iso = off => { const d = new Date(); d.setDate(d.getDate()+off); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const daysLeft = s => Math.round((parse(s) - today0())/864e5);
+const ddmm = s => { const d = parse(s); return pad(d.getDate())+'.'+pad(d.getMonth()+1); };
+const dni = n => n === 1 ? 'dzień' : 'dni';
+const uid = () => Math.random().toString(36).slice(2,9);
+
+const ICONS = {
+  nabial:'<path d="M8 8l1.5-4h5L16 8v12H8z M8 8h8 M10.5 13h3"/>',
+  mieso:'<path d="M15 3a6 6 0 0 1 3.5 10.5L14 15l-3.2 3.2a2 2 0 1 1-2.8-1.2 2 2 0 1 1-1.2-2.8L10 11l1.5-4.5A6 6 0 0 1 15 3z"/>',
+  warzywa:'<path d="M5 19C5 11 11 5 19 5c0 8-6 14-14 14z M5 19l8-8"/>',
+  owoce:'<path d="M12 7.5c-3-2-7 0-7 5s3 8 5 8c1 0 1.4-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z M12 7.5c0-2 1-3.5 3-4.5"/>',
+  pieczywo:'<path d="M4 11a4 4 0 0 1 3-5h10a4 4 0 0 1 3 5v8H4z M9 10v5M15 10v5"/>',
+  napoje:'<path d="M7 4h10l-1.5 16h-7z M7.5 9h9"/>',
+  inne:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8"/>'
+};
+const CATS = {
+  nabial:{l:'Nabiał',c:'#2563eb',d:5,p:5}, mieso:{l:'Mięso',c:'#dc2626',d:2,p:16},
+  warzywa:{l:'Warzywa',c:'#16a34a',d:5,p:5}, owoce:{l:'Owoce',c:'#ea8a00',d:6,p:6},
+  pieczywo:{l:'Pieczywo',c:'#a16207',d:3,p:5}, napoje:{l:'Napoje',c:'#0891b2',d:7,p:6},
+  inne:{l:'Inne',c:'#7c3aed',d:30,p:6}
+};
+const LOCS = {lodowka:'Lodówka', zamrazarka:'Zamrażarka', szafka:'Szafka'};
+const icon = (cat,s=24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${ICONS[cat]||ICONS.inne}</svg>`;
+
+const KNOWN = {'mleko':['nabial',5],'jogurt naturalny':['nabial',7],'ser żółty':['nabial',14],'śmietana':['nabial',5],'masło':['nabial',21],'jajka':['nabial',14],'twaróg':['nabial',5],'kefir':['nabial',7],
+ 'kurczak':['mieso',2],'pierś z kurczaka':['mieso',2],'mięso mielone':['mieso',1],'szynka':['mieso',4],'kiełbasa':['mieso',7],
+ 'szpinak':['warzywa',3],'pomidory':['warzywa',5],'ogórek':['warzywa',5],'papryka':['warzywa',6],'marchew':['warzywa',14],'ziemniaki':['warzywa',30],'cebula':['warzywa',30],'czosnek':['warzywa',30],'pieczarki':['warzywa',4],'brokuł':['warzywa',5],'cukinia':['warzywa',6],'sałata':['warzywa',4],'groszek mrożony':['warzywa',90],
+ 'jabłka':['owoce',14],'banany':['owoce',5],'cytryna':['owoce',14],'truskawki':['owoce',3],
+ 'chleb':['pieczywo',3],'bułki':['pieczywo',2],'tortilla':['pieczywo',10],
+ 'sok pomarańczowy':['napoje',7],'woda':['napoje',365],
+ 'makaron':['inne',365],'ryż':['inne',365],'mąka':['inne',180]};
+const guess = name => {
+  const n = name.trim().toLowerCase(); if (n.length < 3) return null;
+  for (const k in KNOWN) if (n.includes(k) || k.startsWith(n)) return KNOWN[k];
+  return null;
+};
+const locFor = cat => ['owoce','pieczywo','inne'].includes(cat) ? 'szafka' : 'lodowka';
+const shelf = (cat,loc,name) => { if (loc === 'zamrazarka') return 90; const g = name && guess(name); return g ? g[1] : CATS[cat].d; };
+
+/* l: nazwa, k: klucze dopasowania (|), q/u: ilość, o: opcjonalny */
+const I = (l,k,q,u,o) => ({l,k:k.split('|'),q,u,o:!!o});
+const RECIPES = [
+ {n:'Omlet ze szpinakiem i serem',t:10,p:1,lv:'łatwy',d:'Puszysty omlet na szybkie śniadanie, idealny na resztkę szpinaku.',
+  i:[I('jajka','jaj',3,'szt.'),I('szpinak','szpinak',80,'g'),I('ser żółty','ser|mozzarell',40,'g'),I('mleko','mlek',30,'ml',1)],z:'masło, sól, pieprz',
+  s:['Roztrzep jajka widelcem z mlekiem, szczyptą soli i pieprzu.','Na patelni rozpuść łyżkę masła i podsmaż szpinak 1–2 minuty, aż zwiędnie.','Rozłóż szpinak równo po patelni i wlej jajka. Smaż na małym ogniu bez mieszania.','Gdy brzegi się zetną (ok. 3 minuty), posyp połowę omletu startym serem.','Złóż omlet na pół, przykryj i podgrzewaj jeszcze minutę, aż ser się roztopi.'],
+  tip:'Mały ogień to podstawa: omlet ma być złoty i miękki w środku, nie brązowy.'},
+ {n:'Makaron ze szpinakiem, czosnkiem i śmietaną',t:20,p:2,lv:'łatwy',d:'Kremowy makaron w 20 minut, z jednej patelni i jednego garnka.',
+  i:[I('makaron','makaron|spaghetti|penne',200,'g'),I('szpinak','szpinak',150,'g'),I('śmietana 18%','śmietan',150,'g'),I('czosnek','czosnek',2,'ząbki'),I('ser żółty lub parmezan','ser|parmezan',40,'g',1)],z:'oliwa, sól, pieprz, gałka muszkatołowa',
+  s:['Ugotuj makaron al dente w osolonej wodzie. Przed odcedzeniem odlej pół szklanki wody z gotowania.','Na patelni rozgrzej łyżkę oliwy i podsmaż przeciśnięty czosnek przez 30 sekund.','Dodaj szpinak i mieszaj, aż zwiędnie (ok. 2 minuty).','Wlej śmietanę, dopraw solą, pieprzem i szczyptą gałki muszkatołowej. Gotuj 2 minuty.','Przełóż makaron na patelnię, dolej trochę wody z gotowania i wymieszaj. Posyp startym serem.'],
+  tip:'Skrobia z wody po makaronie zagęszcza sos, dzięki czemu lepiej oblepia makaron.'},
+ {n:'Kurczak w sosie szpinakowo-śmietanowym',t:30,p:2,lv:'średni',d:'Sycący obiad, który ratuje kurczaka, szpinak i śmietanę naraz.',
+  i:[I('pierś z kurczaka','kurczak',400,'g'),I('szpinak','szpinak',150,'g'),I('śmietana 18%','śmietan',200,'g'),I('czosnek','czosnek',2,'ząbki'),I('ser żółty','ser|parmezan',40,'g',1)],z:'olej, sól, pieprz, papryka słodka',
+  s:['Pokrój kurczaka w kostkę 2–3 cm, dopraw solą, pieprzem i papryką słodką.','Obsmaż na rozgrzanym oleju ok. 5 minut, aż się zarumieni, i odłóż na talerz.','Na tej samej patelni podsmaż czosnek, a potem dodaj szpinak, aż zwiędnie.','Wlej śmietanę, zagotuj i wmieszaj starty ser.','Włóż kurczaka z powrotem i duś 5 minut, aż sos zgęstnieje.','Podawaj z ryżem, makaronem albo pieczywem.'],
+  tip:'Nie krój mięsa zbyt drobno, bo większe kawałki zostaną soczyste.'},
+ {n:'Zupa krem pomidorowa',t:30,p:3,lv:'łatwy',d:'Aksamitna zupa ze świeżych pomidorów, które zaczynają mięknąć.',
+  i:[I('pomidory','pomidor',6,'szt.'),I('cebula','cebul',1,'szt.'),I('czosnek','czosnek',2,'ząbki'),I('śmietana 18%','śmietan',100,'g',1)],z:'oliwa, sól, pieprz, szczypta cukru, bazylia',
+  s:['Posiekaj cebulę i czosnek i zeszklij na oliwie w garnku przez 5 minut.','Pomidory sparz wrzątkiem, obierz ze skórki i pokrój w kostkę.','Dodaj pomidory do garnka razem z 600 ml wody, szczyptą soli i cukru. Gotuj 15 minut.','Zmiksuj blenderem na gładki krem.','Zdejmij z ognia, wmieszaj śmietanę i dopraw. Podawaj z grzankami lub makaronem.'],
+  tip:'Szczypta cukru równoważy kwasowość pomidorów.'},
+ {n:'Szakszuka',t:25,p:2,lv:'łatwy',d:'Jajka ścięte w pikantnym sosie pomidorowym, prosto z patelni.',
+  i:[I('jajka','jaj',4,'szt.'),I('pomidory','pomidor',5,'szt.'),I('papryka','papryk',1,'szt.'),I('cebula','cebul',1,'szt.'),I('pieczywo do podania','chleb|bułk',2,'kromki',1)],z:'oliwa, czosnek, kmin rzymski, papryka słodka, sól',
+  s:['Podsmaż na oliwie pokrojoną cebulę i paprykę przez 5 minut.','Dodaj czosnek, łyżeczkę kminu i papryki słodkiej, smaż 30 sekund.','Wrzuć pokrojone pomidory i duś 10 minut, aż powstanie gęsty sos. Dopraw solą.','Zrób w sosie 4 dołki i wbij do nich jajka.','Przykryj i gotuj 5–6 minut, aż białka się zetną, a żółtka zostaną płynne.','Podawaj prosto z patelni z pieczywem.'],
+  tip:'Świetnie sprawdzają się tu miękkie pomidory, których nikt nie chce jeść na surowo.'},
+ {n:'Sałatka grecka',t:10,p:2,lv:'łatwy',d:'Świeża, chrupiąca sałatka bez gotowania.',
+  i:[I('pomidory','pomidor',3,'szt.'),I('ogórek','ogór',1,'szt.'),I('papryka','papryk',1,'szt.'),I('cebula czerwona','cebul',0.5,'szt.'),I('ser feta','feta',150,'g'),I('oliwki','oliwk',50,'g',1)],z:'oliwa, oregano, sól',
+  s:['Pokrój pomidory i ogórka w duże kawałki.','Paprykę oczyść i pokrój w paski, a cebulę w cienkie piórka.','Przełóż warzywa do miski i połóż na wierzch pokruszoną fetę i oliwki.','Skrop 3 łyżkami oliwy, posyp oregano i solą. Wymieszaj tuż przed podaniem.'],
+  tip:'Nie sól warzyw za wcześnie, bo puszczą sok.'},
+ {n:'Naleśniki',t:25,p:3,lv:'łatwy',d:'Cienkie naleśniki na słodko lub wytrawnie, ok. 8 sztuk.',
+  i:[I('mąka pszenna','mąk',200,'g'),I('mleko','mlek',300,'ml'),I('jajka','jaj',2,'szt.')],z:'woda gazowana, olej, szczypta soli',
+  s:['Zmiksuj mąkę, mleko, jajka, 150 ml wody gazowanej, szczyptę soli i łyżkę oleju.','Odstaw ciasto na 10 minut.','Rozgrzej patelnię i posmaruj ją cienko olejem.','Wlej chochlę ciasta i rozprowadź je ruchem okrężnym.','Smaż ok. minuty, aż brzegi się zarumienią. Przewróć i smaż jeszcze 30 sekund.','Podawaj z dżemem, twarogiem albo z wytrawnym farszem.'],
+  tip:'Pierwszy naleśnik zwykle się nie udaje, bo patelnia dopiero nabiera temperatury.'},
+ {n:'Kurczak z warzywami po azjatycku',t:25,p:2,lv:'średni',d:'Szybkie danie z woka lub patelni, z chrupiącymi warzywami.',
+  i:[I('pierś z kurczaka','kurczak',400,'g'),I('papryka','papryk',1,'szt.'),I('cukinia','cukini',1,'szt.'),I('cebula','cebul',1,'szt.'),I('ryż','ryż',150,'g',1)],z:'sos sojowy, olej, czosnek, imbir',
+  s:['Jeśli podajesz z ryżem, nastaw go do gotowania.','Pokrój kurczaka w paski, a warzywa w słupki.','Na mocno rozgrzanym oleju smaż kurczaka 4–5 minut, aż się zarumieni.','Dodaj cebulę, paprykę i cukinię i smaż 4 minuty, ciągle mieszając.','Dodaj czosnek, starty imbir i 3 łyżki sosu sojowego. Smaż jeszcze minutę.'],
+  tip:'Warzywa mają zostać lekko chrupiące, więc smaż krótko na dużym ogniu.'},
+ {n:'Spaghetti bolognese',t:40,p:3,lv:'średni',d:'Klasyk z mięsem mielonym i pomidorami.',
+  i:[I('mięso mielone','mielon',400,'g'),I('makaron spaghetti','makaron|spaghetti|penne',250,'g'),I('pomidory','pomidor',4,'szt.'),I('cebula','cebul',1,'szt.'),I('marchew','marchew',1,'szt.',1)],z:'oliwa, czosnek, oregano, sól, pieprz',
+  s:['Posiekaj cebulę, marchew zetrzyj na tarce i podsmaż je na oliwie przez 5 minut.','Dodaj mięso i smaż, rozbijając grudki, aż zmieni kolor.','Dodaj czosnek, pokrojone pomidory i oregano. Duś pod przykryciem 20 minut.','W tym czasie ugotuj makaron al dente.','Dopraw sos solą i pieprzem i podawaj na makaronie.'],
+  tip:'Im dłużej sos się dusi, tym głębszy ma smak.'},
+ {n:'Placki ziemniaczane',t:35,p:3,lv:'średni',d:'Chrupiące placki, które świetnie wykorzystują zapas ziemniaków.',
+  i:[I('ziemniaki','ziemniak',6,'szt.'),I('cebula','cebul',1,'szt.'),I('jajka','jaj',1,'szt.'),I('mąka','mąk',40,'g'),I('śmietana do podania','śmietan',100,'g',1)],z:'olej, sól, pieprz',
+  s:['Obierz ziemniaki i zetrzyj je razem z cebulą na drobnych oczkach.','Odciśnij nadmiar wody na sicie.','Dodaj jajko, mąkę, sól i pieprz i dokładnie wymieszaj.','Na rozgrzanym oleju nakładaj łyżką porcje ciasta i rozpłaszczaj je.','Smaż po 3 minuty z każdej strony na złoto i odsącz na ręczniku papierowym.','Podawaj ze śmietaną.'],
+  tip:'Odciśnięcie wody to sekret chrupkości.'},
+ {n:'Zupa krem z brokułów',t:30,p:3,lv:'łatwy',d:'Zielony krem, sycący dzięki ziemniakom.',
+  i:[I('brokuł','brokuł',1,'szt.'),I('ziemniaki','ziemniak',2,'szt.'),I('cebula','cebul',1,'szt.'),I('śmietana 18%','śmietan',100,'g',1)],z:'masło, sól, pieprz, gałka muszkatołowa',
+  s:['Zeszklij posiekaną cebulę na maśle w garnku.','Dodaj ziemniaki w kostce i 1 litr wody. Gotuj 10 minut.','Dodaj różyczki brokuła (łodygę obierz i pokrój) i gotuj 8–10 minut.','Zmiksuj na gładko.','Zabiel śmietaną i dopraw solą, pieprzem i gałką.'],
+  tip:'Nie rozgotowuj brokuła, żeby zupa zachowała ładny zielony kolor.'},
+ {n:'Zupa jarzynowa',t:40,p:4,lv:'łatwy',d:'Domowa zupa, do której trafią warzywa z dna szuflady.',
+  i:[I('marchew','marchew',2,'szt.'),I('ziemniaki','ziemniak',3,'szt.'),I('groszek','groszek',150,'g'),I('cebula','cebul',1,'szt.'),I('brokuł lub cukinia','brokuł|cukini',1,'szt.',1)],z:'masło, liść laurowy, ziele angielskie, koperek, sól',
+  s:['Pokrój marchew, ziemniaki i cebulę w kostkę.','Zalej 1,5 litra wody, dodaj liść laurowy i ziele angielskie i gotuj 20 minut.','Dodaj brokuł lub cukinię i gotuj 5 minut.','Na koniec dodaj groszek i gotuj jeszcze 3 minuty.','Dopraw solą, dodaj łyżkę masła i posiekany koperek.'],
+  tip:'Zupa jest jeszcze lepsza następnego dnia.'},
+ {n:'Risotto z pieczarkami',t:35,p:2,lv:'średni',d:'Kremowe risotto bez śmietany, tylko z ryżu i sera.',
+  i:[I('ryż (najlepiej arborio)','ryż',200,'g'),I('pieczarki','pieczark',250,'g'),I('cebula','cebul',1,'szt.'),I('ser żółty lub parmezan','ser|parmezan',50,'g')],z:'masło, bulion lub kostka rosołowa, sól, pieprz',
+  s:['Przygotuj 800 ml gorącego bulionu.','Na maśle zeszklij cebulę, dodaj pokrojone pieczarki i smaż 5 minut.','Dodaj ryż i smaż minutę, mieszając.','Wlewaj bulion po jednej chochli i mieszaj, dolewając kolejną, gdy ryż wchłonie poprzednią (ok. 18 minut).','Zdejmij z ognia, wmieszaj łyżkę masła i starty ser. Odstaw na 2 minuty.'],
+  tip:'Częste mieszanie uwalnia skrobię, która daje kremową konsystencję.'},
+ {n:'Makaron z groszkiem, szynką i serem',t:15,p:2,lv:'łatwy',d:'Obiad z produktów, które zwykle są w zamrażarce i lodówce.',
+  i:[I('makaron','makaron|spaghetti|penne',200,'g'),I('groszek','groszek',150,'g'),I('śmietana 18%','śmietan',100,'g'),I('ser żółty','ser|parmezan',60,'g'),I('szynka','szynk',80,'g',1)],z:'masło, pieprz',
+  s:['Ugotuj makaron, a na 3 minuty przed końcem dorzuć do garnka groszek.','Na patelni podsmaż pokrojoną szynkę na łyżce masła.','Dodaj odcedzony makaron z groszkiem i śmietanę, podgrzej 2 minuty.','Wmieszaj starty ser i dopraw pieprzem.'],
+  tip:'Mrożony groszek nie wymaga rozmrażania.'},
+ {n:'Leniwe pierogi',t:30,p:2,lv:'średni',d:'Miękkie kluski z twarogiem, na słodko z masłem i cukrem.',
+  i:[I('twaróg','twar',250,'g'),I('jajka','jaj',1,'szt.'),I('mąka','mąk',120,'g')],z:'masło, bułka tarta, cukier, sól',
+  s:['Rozgnieć twaróg widelcem, dodaj jajko, szczyptę soli i mąkę.','Zagnieć miękkie ciasto i podziel je na 3 części.','Z każdej części uformuj wałek i pokrój go ukośnie na kawałki.','Wrzucaj do osolonego wrzątku i gotuj 2 minuty od wypłynięcia.','Podawaj z masłem zrumienionym z bułką tartą i cukrem.'],
+  tip:'Nie dodawaj za dużo mąki, bo kluski wyjdą twarde.'},
+ {n:'Tosty francuskie',t:15,p:2,lv:'łatwy',d:'Słodkie śniadanie z czerstwego chleba.',
+  i:[I('chleb','chleb|bułk|tost',4,'kromki'),I('jajka','jaj',2,'szt.'),I('mleko','mlek',100,'ml'),I('banany do podania','banan',1,'szt.',1)],z:'masło, cynamon, cukier lub miód',
+  s:['Roztrzep jajka z mlekiem, łyżeczką cukru i szczyptą cynamonu.','Zanurz kromki w masie z obu stron, by dobrze nasiąkły.','Smaż na maśle po 2 minuty z każdej strony na złoto.','Podawaj z plasterkami banana i miodem.'],
+  tip:'Czerstwy chleb nadaje się lepiej niż świeży, bo nie rozpada się w masie.'},
+ {n:'Tosty z serem i szynką',t:10,p:2,lv:'łatwy',d:'Szybka przekąska z tego, co jest pod ręką.',
+  i:[I('chleb','chleb|bułk|tost',4,'kromki'),I('ser żółty','ser|mozzarell',80,'g'),I('szynka','szynk',80,'g'),I('pomidory','pomidor',1,'szt.',1)],z:'masło, ketchup lub musztarda',
+  s:['Posmaruj kromki cienko masłem.','Na dwie kromki połóż ser, szynkę i plasterki pomidora.','Przykryj pozostałymi kromkami.','Zapiekaj w opiekaczu lub na patelni pod przykryciem po 2–3 minuty z każdej strony.'],
+  tip:'Ser na zewnątrz kanapki daje chrupiącą skórkę.'},
+ {n:'Pieczarki ze śmietaną',t:15,p:2,lv:'łatwy',d:'Prosty sos grzybowy do pieczywa, makaronu lub ziemniaków.',
+  i:[I('pieczarki','pieczark',400,'g'),I('cebula','cebul',1,'szt.'),I('śmietana 18%','śmietan',100,'g'),I('pieczywo','chleb|bułk',2,'kromki',1)],z:'masło, sól, pieprz, natka pietruszki',
+  s:['Pokrój cebulę w kostkę, a pieczarki w plasterki.','Zeszklij cebulę na maśle, dodaj pieczarki i smaż 8 minut, aż odparuje woda.','Zmniejsz ogień, dodaj śmietanę i podgrzewaj 2 minuty.','Dopraw solą i pieprzem i posyp natką.'],
+  tip:'Sól pieczarki dopiero na końcu, bo inaczej puszczą wodę i zaczną się dusić.'},
+ {n:'Wrapy z kurczakiem',t:20,p:2,lv:'łatwy',d:'Tortille z kurczakiem i warzywami, dobre też na wynos.',
+  i:[I('tortille','tortill',4,'szt.'),I('pierś z kurczaka','kurczak',300,'g'),I('papryka','papryk',1,'szt.'),I('pomidory','pomidor',1,'szt.'),I('jogurt naturalny (sos)','jogurt',100,'g',1),I('sałata','sałat',4,'liście',1)],z:'czosnek, papryka słodka, sól, olej',
+  s:['Pokrój kurczaka w paski, dopraw papryką i solą i usmaż na oleju (6 minut).','Pokrój paprykę i pomidora w paski.','Wymieszaj jogurt z przeciśniętym ząbkiem czosnku i solą.','Podgrzej tortille na suchej patelni.','Nałóż sałatę, kurczaka i warzywa, polej sosem i zwiń.'],
+  tip:'Zawinięte w folię wrapy to dobry lunch do pracy lub na uczelnię.'},
+ {n:'Koktajl bananowy',t:5,p:2,lv:'łatwy',d:'Ratunek dla bananów z brązowymi plamkami.',
+  i:[I('banany','banan',2,'szt.'),I('jogurt naturalny','jogurt',200,'g'),I('mleko','mlek',150,'ml')],z:'miód, płatki owsiane (opcjonalnie)',
+  s:['Obierz banany i pokrój je na kawałki.','Wrzuć do blendera z jogurtem, mlekiem i łyżeczką miodu.','Miksuj ok. 30 sekund na gładko i podawaj od razu.'],
+  tip:'Im bardziej dojrzały banan, tym słodszy koktajl. Możesz go wcześniej zamrozić.'},
+ {n:'Placuszki bananowe',t:20,p:2,lv:'łatwy',d:'Puszyste placuszki z dojrzałych bananów, bez dodatku cukru.',
+  i:[I('banany','banan',2,'szt.'),I('jajka','jaj',2,'szt.'),I('mąka','mąk',80,'g'),I('jogurt do podania','jogurt',100,'g',1)],z:'proszek do pieczenia, cynamon, olej',
+  s:['Rozgnieć banany widelcem na papkę.','Dodaj jajka, mąkę, pół łyżeczki proszku do pieczenia i szczyptę cynamonu. Wymieszaj.','Na lekko natłuszczonej patelni nakładaj po łyżce ciasta.','Smaż na średnim ogniu ok. 2 minut z każdej strony.','Podawaj z jogurtem i owocami.'],
+  tip:'Placuszki przewracaj, gdy na wierzchu pojawią się pęcherzyki.'},
+ {n:'Owsianka z bananem i jabłkiem',t:10,p:1,lv:'łatwy',d:'Ciepłe, sycące śniadanie na chłodny poranek.',
+  i:[I('płatki owsiane','płatk|owsian',60,'g'),I('mleko','mlek',250,'ml'),I('banany','banan',1,'szt.'),I('jabłka','jabł',1,'szt.',1)],z:'cynamon, miód, orzechy',
+  s:['Zagotuj mleko w małym garnku.','Wsyp płatki i gotuj 4–5 minut, mieszając.','Dodaj pokrojone jabłko i szczyptę cynamonu, gotuj jeszcze minutę.','Przełóż do miski i udekoruj plasterkami banana i miodem.'],
+  tip:'Płatki górskie są gotowe szybciej niż zwykłe.'},
+ {n:'Pasta jajeczna na kanapki',t:15,p:2,lv:'łatwy',d:'Kanapkowy klasyk, gdy w lodówce zostało dużo jajek.',
+  i:[I('jajka','jaj',4,'szt.'),I('pieczywo','chleb|bułk',4,'kromki'),I('ogórek','ogór',1,'szt.',1)],z:'majonez, musztarda, szczypiorek, sól, pieprz',
+  s:['Ugotuj jajka na twardo (10 minut) i ostudź je w zimnej wodzie.','Obierz jajka i rozgnieć je widelcem lub drobno posiekaj.','Wymieszaj z 2 łyżkami majonezu, łyżeczką musztardy i szczypiorkiem.','Dopraw solą i pieprzem i nakładaj na pieczywo z plasterkami ogórka.'],
+  tip:'Pastę możesz przechowywać w lodówce do 2 dni.'}
+];
+
+const RECEIPT = [['Mleko 3,2%','nabial','1 l'],['Jajka','nabial','10 szt.'],['Chleb pszenny','pieczywo','1 szt.'],['Pomidory','warzywa','0,5 kg'],['Filet z kurczaka','mieso','400 g'],['Jogurt naturalny','nabial','2 szt.']];
+const PHOTO = [['Banany','owoce','6 szt.'],['Papryka czerwona','warzywa','2 szt.'],['Pieczarki','warzywa','250 g'],['Cebula','warzywa','1 kg'],['Twaróg','nabial','250 g']];
+
+const mk = (name,cat,qty,loc,off) => ({id:uid(), name, cat, qty, loc, exp:iso(off), p:CATS[cat].p});
+function seed(){
+  const items = [
+    mk('Szpinak','warzywa','1 opak.','lodowka',2), mk('Śmietana 18%','nabial','1 kubek','lodowka',2),
+    mk('Pierś z kurczaka','mieso','500 g','lodowka',1), mk('Jogurt naturalny','nabial','2 szt.','lodowka',-1),
+    mk('Chleb żytni','pieczywo','1 bochenek','szafka',0), mk('Pomidory','warzywa','4 szt.','lodowka',3),
+    mk('Mleko 3,2%','nabial','1 l','lodowka',4), mk('Banany','owoce','5 szt.','szafka',5),
+    mk('Jajka','nabial','10 szt.','lodowka',9), mk('Ser żółty','nabial','200 g','lodowka',12),
+    mk('Groszek mrożony','warzywa','450 g','zamrazarka',75), mk('Makaron penne','inne','500 g','szafka',240)
+  ];
+  const names = [['Mleko','nabial'],['Sałata','warzywa'],['Jabłka','owoce'],['Chleb','pieczywo'],['Kurczak','mieso'],['Jogurt','nabial'],['Pomidory','warzywa'],['Ser żółty','nabial'],['Bułki','pieczywo'],['Szynka','mieso']];
+  const log = []; const now = Date.now();
+  [1,2,3,4,5,6,8,9,10,11,12,13,15,16,17,18,20,22,23,24,25,27].forEach((a,i)=>{ const [n,c]=names[i%names.length]; log.push({t:now-a*864e5, type:'eaten', name:n, cat:c, p:CATS[c].p, r:i%3!==0}); });
+  [3,7,14,19,21,26].forEach((a,i)=>{ const [n,c]=names[(i*3+1)%names.length]; log.push({t:now-a*864e5, type:'wasted', name:n, cat:c, p:CATS[c].p}); });
+  return {items, log, shop:[{id:uid(),name:'Masło',done:false},{id:uid(),name:'Cebula',done:false},{id:uid(),name:'Mleko',done:false}]};
+}
+const KEY = 'fridgecam_v1';
+const load = () => { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+
+let state, tab = 'fridge';
+const ui = {q:'', cat:'all', loc:'all', sort:'exp', scan:null, manual:false, rf:'top'};
+let undoSnap = null, toastTimer;
+
+function status(d){
+  if (d < 0) return ['s-red', `Po terminie ${-d} ${dni(-d)}`];
+  if (d === 0) return ['s-red','Dziś'];
+  if (d === 1) return ['s-or','Jutro'];
+  if (d <= 3) return ['s-or',`Za ${d} dni`];
+  return ['s-ok',`Za ${d} dni`];
+}
+const urgent = () => state.items.map(x=>({...x,d:daysLeft(x.exp)})).filter(x=>x.d>=0&&x.d<=3).sort((a,b)=>a.d-b.d);
+const whenTxt = d => d===0?'dziś':d===1?'jutro':`${d} dni`;
+
+/* ---------- views ---------- */
+const views = {
+fridge(){
+  const u = urgent(); const all = state.items.map(x=>daysLeft(x.exp));
+  const exp = all.filter(d=>d<0).length;
+  const ban = u.length ? `<div class="banner"><b>Wykorzystaj najpierw</b><p>${u.slice(0,3).map(x=>`${esc(x.name)} (${whenTxt(x.d)})`).join(', ')}</p><button data-a="tab:recipes">Zobacz przepisy →</button></div>` : '';
+  const cats = ['all',...Object.keys(CATS)];
+  return `<div class="hero"><div><b>${state.items.length}</b><span>produktów</span></div><div><b>${u.length}</b><span>kończy się</span></div><div><b>${exp}</b><span>po terminie</span></div></div>
+  ${ban}
+  <input id="q" type="search" placeholder="Szukaj produktu…" value="${esc(ui.q)}" aria-label="Szukaj">
+  <div class="chips">${cats.map(c=>`<button class="chip ${ui.cat===c?'on':''}" data-a="cat:${c}">${c==='all'?'Wszystko':CATS[c].l}</button>`).join('')}</div>
+  <div class="seg">${['all',...Object.keys(LOCS)].map(l=>`<button class="${ui.loc===l?'on':''}" data-a="loc:${l}">${l==='all'?'Wszędzie':LOCS[l]}</button>`).join('')}</div>
+  <div class="row"><select id="sort" aria-label="Sortowanie"><option value="exp">Sortuj: termin ważności</option><option value="name">Sortuj: nazwa A–Z</option><option value="cat">Sortuj: kategoria</option></select></div>
+  <div class="list" id="list"></div>
+  <p class="demo">Aplikacja startuje z przykładowymi produktami. Możesz je wyczyścić w Statystykach.</p>`;
+},
+add(){
+  const sc = ui.scan; let panel = '';
+  if (sc) {
+    const head = `${sc.img?`<img class="thumb" src="${sc.img}" alt="">`:''}<h3>${sc.kind==='receipt'?'Skan paragonu':'Zdjęcie zakupów'}</h3>`;
+    if (sc.phase==='loading') panel = `<div class="panel">${head}<p style="color:var(--mute);margin:0">Sztuczna inteligencja rozpoznaje produkty…</p><div class="spin"></div></div>`;
+    else { const n = sc.list.filter(x=>x.on).length;
+      panel = `<div class="panel">${head}<p style="color:var(--mute);margin:0 0 6px;font-size:14px">Wykryto ${sc.list.length} produktów (tryb demo). Odznacz te, których nie chcesz dodać.</p>
+      ${sc.list.map((x,i)=>`<label class="det"><input type="checkbox" data-a="st:${i}" ${x.on?'checked':''}><span class="ic" style="--c:${CATS[x.cat].c};width:36px;height:36px">${icon(x.cat,20)}</span><div><b>${esc(x.name)}</b><small>${esc(x.qty)} · ważne do ${ddmm(x.exp)}</small></div></label>`).join('')}
+      <div class="grid2" style="margin-top:10px"><button class="btn ghost" data-a="scancancel">Anuluj</button><button class="btn" data-a="scanadd" ${n?'':'disabled'}>Dodaj (${n})</button></div></div>`; }
+  }
+  return `<h2>Dodaj produkt</h2>
+  <div class="scanbox">
+   <label class="scanbtn"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6M9 12h6M9 16h3"/></svg>Skanuj paragon<input type="file" accept="image/*" id="fReceipt"></label>
+   <label class="scanbtn"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Zdjęcie zakupów<input type="file" accept="image/*" capture="environment" id="fPhoto"></label>
+  </div>
+  ${panel}
+  <form class="form" id="addForm" autocomplete="off">
+   <label>Nazwa produktu<input id="fName" list="names" required placeholder="np. mleko, szpinak, kurczak"></label>
+   <datalist id="names">${Object.keys(KNOWN).map(k=>`<option value="${k.charAt(0).toUpperCase()+k.slice(1)}">`).join('')}</datalist>
+   <div class="grid2">
+    <label>Kategoria<select id="fCat">${Object.keys(CATS).map(c=>`<option value="${c}">${CATS[c].l}</option>`).join('')}</select></label>
+    <label>Miejsce<select id="fLoc">${Object.keys(LOCS).map(l=>`<option value="${l}">${LOCS[l]}</option>`).join('')}</select></label>
+   </div>
+   <div class="grid2">
+    <label>Ilość<input id="fQty" value="1 szt." placeholder="np. 6 szt., 500 g, 1 l"></label>
+    <label>Data ważności<input id="fExp" type="date" required></label>
+   </div>
+   <p class="hint" id="fHint"></p>
+   <button class="btn w" type="submit">Dodaj do lodówki</button>
+  </form>`;
+},
+recipes(){
+  const sc = scoreRecipes();
+  const F = [['top','Polecane'],['save','Ratują produkty'],['fast','Do 15 min'],['all','Wszystkie']];
+  let xs = ui.rf==='save' ? sc.filter(x=>x.urg.length) : ui.rf==='fast' ? sc.filter(x=>x.r.t<=15) : ui.rf==='all' ? sc : sc.filter(x=>x.have>0).slice(0,6);
+  const chips = `<div class="chips">${F.map(([k,l])=>`<button class="chip ${ui.rf===k?'on':''}" data-a="rf:${k}">${l}</button>`).join('')}</div>`;
+  const head = `<h2>Przepisy</h2><p style="margin:-6px 0 4px;color:var(--mute);font-size:15px">Dopasowane do Twojej lodówki: najpierw dania, które wykorzystują produkty z kończącym się terminem.</p>${chips}`;
+  if (!xs.length) return head+`<div class="empty">${ui.rf==='save'?'Żaden produkt nie wymaga teraz pilnego wykorzystania.':'Brak przepisów pasujących do zawartości lodówki. Zobacz „Wszystkie”.'}</div>`;
+  const clock = '<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const ppl = '<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
+  return head + `<div style="margin-top:12px">${xs.map(x=>{ const req=x.r.i.filter(g=>!g.o).length;
+   return `<article class="rec">
+    <h3>${esc(x.r.n)}</h3><p class="rdesc">${esc(x.r.d)}</p>
+    <div class="pills"><span class="pill">${clock}${x.r.t} min</span><span class="pill">${ppl}${x.r.p} ${x.r.p===1?'porcja':x.r.p<5?'porcje':'porcji'}</span><span class="pill">${x.r.lv}</span></div>
+    ${x.urg.length?`<div class="save">Ratuje: ${x.urg.map(u=>`${esc(u.name.toLowerCase())} (${whenTxt(u.d)})`).join(', ')}</div>`:''}
+    <div class="havebar"><span>Masz ${x.have} z ${req} składników</span><div class="prog"><i style="width:${Math.round(x.have/req*100)}%"></i></div></div>
+    <ul class="ilist">${x.ings.map(g=>`<li class="${g.m?'':'miss'}"><span class="st">${g.m?'<svg width="14" height="14" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span>${esc(g.l)}${g.o?' <em>(opcjonalnie)</em>':''}${g.m&&g.m.d<=3?` <b class="soon">${whenTxt(g.m.d)}</b>`:''}</span><span class="q">${fmtN(g.q)} ${esc(g.u)}</span></li>`).join('')}</ul>
+    <p class="z">Z szafki: ${esc(x.r.z)}</p>
+    <details><summary>Przygotowanie · ${x.r.s.length} kroków</summary><ol class="steps">${x.r.s.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol><div class="tip"><b>Wskazówka:</b> ${esc(x.r.tip)}</div></details>
+    <div class="rbtn">${x.miss?`<button class="btn ghost" data-a="miss:${x.ri}">Dodaj brakujące (${x.miss})</button>`:`<span class="allok">Masz wszystko!</span>`}<button class="btn" data-a="cook:${x.ri}" ${x.have?'':'disabled'}>Ugotowane</button></div>
+   </article>`; }).join('')}</div>`;
+},
+shop(){
+  const done = state.shop.filter(x=>x.done).length;
+  return `<h2>Lista zakupów</h2>
+  <form class="shopadd" id="shopForm" autocomplete="off"><input id="sName" placeholder="Dodaj produkt…" aria-label="Produkt"><button class="btn" type="submit">Dodaj</button></form>
+  <div id="sWarn"></div>
+  <div class="list">${state.shop.length?state.shop.map(x=>`<div class="sitem ${x.done?'done':''}"><button class="cb" data-a="stg:${x.id}" aria-label="Odhacz">${x.done?'<svg width="16" height="16" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5 9-10"/></svg>':''}</button><span>${esc(x.name)}</span>${x.done?`<button class="mini" data-a="smv:${x.id}">Do lodówki</button>`:''}<button class="del" data-a="sdel:${x.id}" aria-label="Usuń">×</button></div>`).join(''):'<div class="empty">Lista jest pusta.</div>'}</div>
+  ${done?`<button class="btn w" style="margin-top:14px" data-a="smvall">Przenieś kupione do lodówki (${done})</button>`:''}`;
+},
+stats(){
+  const now = new Date(); const m = state.log.filter(l=>{const d=new Date(l.t);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  const e = m.filter(l=>l.type==='eaten'), w = m.filter(l=>l.type==='wasted');
+  const pct = e.length+w.length ? Math.round(w.length/(e.length+w.length)*100) : 0;
+  const saved = Math.round(e.reduce((s,l)=>s+(l.p||0),0)), lost = Math.round(w.reduce((s,l)=>s+(l.p||0),0));
+  const rescued = e.filter(l=>l.r).length;
+  const weeks = [3,2,1,0].map(i=>{ const end = today0().getTime()+864e5-i*7*864e5, start = end-7*864e5;
+    const inr = state.log.filter(l=>l.t>=start&&l.t<end); const a=new Date(start), b=new Date(end-864e5);
+    return {lab:`${pad(a.getDate())}.${pad(a.getMonth()+1)}–${pad(b.getDate())}.${pad(b.getMonth()+1)}`, e:inr.filter(l=>l.type==='eaten').length, w:inr.filter(l=>l.type==='wasted').length}; });
+  const max = Math.max(1,...weeks.map(x=>Math.max(x.e,x.w)));
+  const month = now.toLocaleDateString('pl-PL',{month:'long'});
+  return `<h2>Statystyki · ${month}</h2>
+  <div class="tiles">
+   <div class="tile big"><b>${saved} zł</b><span>wartość wykorzystanej żywności</span></div>
+   <div class="tile"><b style="color:${pct>20?'var(--red)':'var(--gd)'}">${pct}%</b><span>zmarnowanej żywności</span></div>
+   <div class="tile"><b>${e.length}</b><span>produktów zjedzonych</span></div>
+   <div class="tile"><b>${w.length}</b><span>wyrzuconych (${lost} zł)</span></div>
+  </div>
+  <div class="cheer">${rescued?`Uratowałeś w tym miesiącu ${rescued} ${rescued===1?'produkt':'produktów'} przed wyrzuceniem!`:'Oznaczaj zjedzone produkty, a policzę Twoje oszczędności.'}</div>
+  <h3 style="margin:18px 0 8px">Ostatnie 4 tygodnie</h3>
+  <div class="legend"><span style="--c:var(--g)">zjedzone</span><span style="--c:var(--red)">wyrzucone</span></div>
+  ${weeks.map(x=>`<div class="wk"><span style="color:var(--mute)">${x.lab}</span><div style="display:grid;gap:4px;padding-right:28px"><div class="bar" style="width:${Math.max(2,x.e/max*100)}%;background:var(--g)"><i>${x.e}</i></div><div class="bar" style="width:${Math.max(2,x.w/max*100)}%;background:var(--red)"><i>${x.w}</i></div></div></div>`).join('')}
+  <p class="demo" style="text-align:left">Kwoty to szacunek na podstawie średnich cen produktów w danej kategorii.</p>
+  <div class="grid2" style="margin-top:18px"><button class="btn ghost" data-a="reset">Dane przykładowe</button><button class="btn ghost" data-a="clear" style="color:var(--red)">Wyczyść dane</button></div>`;
+}
+};
+
+const NAV = [['fridge','Lodówka','<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/>'],['add','Dodaj','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],['recipes','Przepisy','<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3"/>'],['shop','Zakupy','<path d="M3 4h2l2.2 11h10.6L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>'],['stats','Statystyki','<path d="M5 20V10M12 20V4M19 20v-7"/>']];
+
+function render(){
+  $('#nav').innerHTML = NAV.map(([k,l,p])=>`<button class="${tab===k?'on':''}" data-a="tab:${k}"><svg viewBox="0 0 24 24">${p}</svg>${l}</button>`).join('');
+  $('#main').innerHTML = views[tab]();
+  if (tab==='fridge'){ $('#sort').value = ui.sort; renderList(); }
+  if (tab==='add') resetForm();
+}
+function renderList(){
+  const q = ui.q.trim().toLowerCase();
+  let xs = state.items.map(x=>({...x,d:daysLeft(x.exp)})).filter(x=>(ui.cat==='all'||x.cat===ui.cat)&&(ui.loc==='all'||x.loc===ui.loc)&&(!q||x.name.toLowerCase().includes(q)));
+  xs.sort(ui.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'pl'):ui.sort==='cat'?(a,b)=>a.cat.localeCompare(b.cat)||a.d-b.d:(a,b)=>a.d-b.d);
+  $('#list').innerHTML = xs.length ? xs.map(x=>{ const [cl,tx]=status(x.d); return `<article class="item" style="--c:${CATS[x.cat].c}"><span class="ic">${icon(x.cat)}</span><div class="info"><b>${esc(x.name)}</b><small>${esc(x.qty)} · ${LOCS[x.loc]} · do ${ddmm(x.exp)}</small></div><span class="badge ${cl}">${tx}</span><div class="acts"><button class="ok" data-a="eat:${x.id}"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Zjedzone</button><button class="bad" data-a="waste:${x.id}"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Wyrzucone</button></div></article>`; }).join('') : '<div class="empty">Brak produktów dla wybranych filtrów.</div>';
+}
+function resetForm(){ ui.manual=false; const f=$('#fCat'); if(!f) return; f.value='nabial'; $('#fLoc').value='lodowka'; updExp(); }
+function updExp(){
+  const name=$('#fName').value, cat=$('#fCat').value, loc=$('#fLoc').value;
+  if (!ui.manual) $('#fExp').value = iso(shelf(cat,loc,name));
+  const d = daysLeft($('#fExp').value||iso(0));
+  $('#fHint').textContent = ui.manual ? '' : `Proponowany termin: ${d} ${dni(d)} (${loc==='zamrazarka'?'mrożonki':CATS[cat].l.toLowerCase()}). Możesz go zmienić.`;
+}
+
+function toast(msg, undo){
+  clearTimeout(toastTimer);
+  $('#layer').querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className='toast';
+  t.innerHTML = `<span>${esc(msg)}</span>${undo?'<button data-a="undo">Cofnij</button>':''}`;
+  $('#layer').append(t); toastTimer = setTimeout(()=>t.remove(), 4000);
+}
+const snap = () => { undoSnap = JSON.stringify(state); };
+const commit = () => { save(); };
+
+function popup(){
+  const u = urgent(); if (!u.length) return;
+  const names = u.slice(0,3).map(x=>x.name.toLowerCase());
+  const lst = names.length>1 ? names.slice(0,-1).join(', ')+' i '+names.at(-1) : names[0];
+  const d = u[0].d, many = u.length>1;
+  const n = document.createElement('div'); n.className='notif'; n.setAttribute('role','alert');
+  n.innerHTML = `<div class="nhead"><i><svg width="14" height="14" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 9.5h14"/><circle cx="12" cy="15.3" r="2.6"/></svg></i><span>FRIDGE-CAM</span>teraz</div>
+   <b>W Twojej lodówce ${many?'są':'jest'} ${esc(lst)}</b>
+   <p>Termin ${many?'najbliższego ':''}mija ${d===0?'dziś':d===1?'jutro':`za ${d} dni`}. Wykorzystaj ${many?'je':'go'}, zanim się zmarnuj${many?'ą':'e'}.</p>
+   <div class="nbtn"><button data-a="pgo">Zobacz przepisy →</button><button data-a="pclose">Później</button></div>`;
+  setTimeout(()=>$('#layer').append(n), 600);
+}
+
+/* ---------- przepisy: dopasowanie i gotowanie ---------- */
+function liveItems(){ return state.items.map(x=>({...x,d:daysLeft(x.exp),ln:x.name.toLowerCase()})).filter(x=>x.d>=0); }
+function scoreRecipes(){
+  const live = liveItems();
+  return RECIPES.map((r,ri)=>{
+    let have=0; const urg=[];
+    const ings = r.i.map(g=>{ const m = live.filter(x=>g.k.some(k=>x.ln.includes(k))).sort((a,b)=>a.d-b.d)[0];
+      if (m){ if(!g.o) have++; if(m.d<=3 && !urg.some(u=>u.id===m.id)) urg.push(m); } return {...g,m}; });
+    const req = r.i.filter(g=>!g.o).length;
+    return {r,ri,ings,have,urg,miss:req-have,score:urg.length*3+have/req*6+have};
+  }).sort((a,b)=>b.score-a.score);
+}
+const toBase = (n,u) => { const k=unitKind(u); return k==='kg'?[n*1000,'g']:k==='l'?[n*1000,'ml']:k==='g'?[n,'g']:k==='ml'?[n,'ml']:/^szt/i.test(u)?[n,'szt']:[n,null]; };
+function cookPlan(ri){
+  const r = RECIPES[ri], live = liveItems(), used = new Set(), plan = [];
+  for (const g of r.i){
+    const m = live.filter(x=>g.k.some(k=>x.ln.includes(k)) && !used.has(x.id)).sort((a,b)=>a.d-b.d)[0];
+    if (!m) continue;
+    const ru = /^szt/.test(g.u)?'szt':g.u==='g'?'g':g.u==='ml'?'ml':null;
+    if (!ru) continue;                       /* ząbki, kromki, liście – nie odejmujemy */
+    used.add(m.id);
+    const q = pq(m.qty), [bn,bu] = toBase(q.n,q.u);
+    if (bu===ru){ const amt = Math.min(q.n, g.q*(q.n/bn)); plan.push({id:m.id, name:m.name, amt, lab:`${fmtN(amt)} ${q.u}`}); }
+    else plan.push({id:m.id, name:m.name, amt:q.n, lab:`całość (${q.n===1?'':fmtN(q.n)+' '}${q.u})`.replace('( ','(')});
+  }
+  return plan;
+}
+function cookSheet(ri){
+  const plan = cookPlan(ri), r = RECIPES[ri];
+  const m = document.createElement('div'); m.className='modal';
+  m.innerHTML = `<div role="dialog" aria-modal="true"><h3>Smacznego!</h3><p style="margin:0 0 10px">${esc(r.n)}: odejmę z lodówki zużyte składniki.</p>
+   ${plan.length?`<ul class="ilist">${plan.map(p=>`<li><span class="st"><svg width="14" height="14" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5 9-10"/></svg></span><span>${esc(p.name)}</span><span class="q">${esc(p.lab)}</span></li>`).join('')}</ul>`:'<p>Brak składników do odjęcia.</p>'}
+   <button class="btn w" data-a="cookok:${ri}" style="margin-top:12px">Zużyj składniki</button><button class="btn ghost w" data-a="pclose">Anuluj</button></div>`;
+  $('#layer').append(m);
+}
+
+/* ---------- ilości ---------- */
+function pq(q){ const m = String(q||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/); return m ? {n:parseFloat(m[1].replace(',','.')), u:m[2].trim()||'szt.'} : {n:1, u:String(q||'').trim()||'szt.'}; }
+const unitKind = u => /^(g|gr|dag)\.?$/i.test(u)?'g':/^kg\.?$/i.test(u)?'kg':/^ml\.?$/i.test(u)?'ml':/^l\.?$/i.test(u)?'l':'szt';
+const stepOf = u => ({g:50, ml:50, kg:0.1, l:0.25, szt:1})[unitKind(u)];
+const fmtN = n => String(Math.round(n*100)/100).replace('.',',');
+const fmtIn = n => String(Math.round(n*100)/100);
+function updLeft(){ const i=$('#amt'); const mx=+i.max, x=parseFloat(i.value)||0; const u=i.dataset.u;
+  $('#left').textContent = x>=mx ? 'Zostanie: nic (usunę produkt z listy)' : x>0 ? `Zostanie: ${fmtN(mx-x)} ${u}` : ''; }
+function sheet(it, a){
+  const q = pq(it.qty), k = unitKind(q.u), st = stepOf(q.u);
+  const quick = ({szt:[1,2,3,5], g:[50,100,200,250,500], ml:[100,250,500], kg:[0.25,0.5,1], l:[0.25,0.5,1]})[k].filter(x=>x<q.n);
+  const def = k==='g'||k==='ml' ? Math.min(100,q.n) : Math.min(st,q.n);
+  const m = document.createElement('div'); m.className='modal';
+  m.innerHTML = `<div role="dialog" aria-modal="true"><h3>Ile ${a==='eat'?'zjedzono':'wyrzucono'}?</h3><p style="margin:0 0 8px">${esc(it.name)} · masz ${esc(fmtN(q.n)+' '+q.u)}</p>
+   <div class="step"><button data-a="sm" aria-label="Mniej">−</button><input id="amt" type="number" inputmode="decimal" min="${st}" max="${q.n}" step="${st}" value="${fmtIn(def)}" data-u="${esc(q.u)}" aria-label="Ilość"><span>${esc(q.u)}</span><button data-a="sp" aria-label="Więcej">+</button></div>
+   <div class="chips" style="padding-top:4px">${quick.map(x=>`<button class="chip" data-a="sq:${fmtIn(x)}">${fmtN(x)} ${esc(q.u)}</button>`).join('')}</div>
+   <p class="left" id="left"></p>
+   <button class="btn w" data-a="sok:${a}:${it.id}" style="${a==='waste'?'background:var(--red)':''}">${a==='eat'?'Zjedzone':'Wyrzucone'}</button>
+   <button class="btn ghost w" data-a="sall:${a}:${it.id}">Całość (${esc(fmtN(q.n)+' '+q.u)})</button>
+   <button class="btn ghost w" data-a="pclose">Anuluj</button></div>`;
+  $('#layer').append(m); updLeft();
+}
+function eatCore(id, a, amt){
+  const it = state.items.find(x=>x.id===id); if(!it) return null;
+  const q = pq(it.qty); amt = Math.min(amt, q.n);
+  const frac = amt/q.n, part = (it.p||0)*frac, rest = q.n-amt, d = daysLeft(it.exp);
+  if (rest <= 1e-9) state.items = state.items.filter(x=>x.id!==id);
+  else { it.qty = `${fmtN(rest)} ${q.u}`; it.p = Math.round(((it.p||0)-part)*100)/100; }
+  state.log.push({t:Date.now(), type:a==='eat'?'eaten':'wasted', name:it.name, cat:it.cat, p:Math.round(part*100)/100, q:`${fmtN(amt)} ${q.u}`, r:a==='eat'&&d<=3});
+  return {it,q,amt,rest};
+}
+function consume(id, a, amt){
+  snap(); const res = eatCore(id, a, amt); if(!res) return; const {it,q,rest} = res;
+  commit(); render();
+  toast(`${it.name}: ${a==='eat'?'zjedzono':'wyrzucono'} ${fmtN(res.amt)} ${q.u}${rest>1e-9?` · zostało ${fmtN(rest)} ${q.u}`:''}`, true);
+}
+
+function toFridge(name){
+  const g = guess(name); const cat = g?g[0]:'inne'; const loc = locFor(cat);
+  state.items.push(mk(name.charAt(0).toUpperCase()+name.slice(1), cat, '1 szt.', loc, shelf(cat,loc,name)));
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const [a,v] = b.dataset.a.split(/:(.*)/s);
+  if (a==='st') return;
+  if (a==='tab'){ tab=v; $('#layer').querySelectorAll('.modal,.notif').forEach(x=>x.remove()); render(); $('#main').scrollTop=0; return; }
+  if (a==='cat'){ ui.cat=v; document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.a===`cat:${v}`)); renderList(); return; }
+  if (a==='loc'){ ui.loc=v; document.querySelectorAll('.seg button').forEach(c=>c.classList.toggle('on',c.dataset.a===`loc:${v}`)); renderList(); return; }
+  if (a==='eat'||a==='waste'){
+    const it = state.items.find(x=>x.id===v); if(!it) return;
+    const q = pq(it.qty);
+    if (q.n > stepOf(q.u)) return sheet(it, a);
+    consume(v, a, q.n); return;
+  }
+  if (a==='sm'||a==='sp'){ const i=$('#amt'); const s=+i.step, mx=+i.max; let x=parseFloat(i.value)||0; x = a==='sp'?x+s:x-s; i.value = fmtIn(Math.min(mx,Math.max(s,x))); updLeft(); return; }
+  if (a==='sq'){ $('#amt').value = v; updLeft(); return; }
+  if (a==='sok'||a==='sall'){ const [act,id]=v.split(':'); const it=state.items.find(x=>x.id===id); if(!it) return;
+    const n = a==='sall' ? pq(it.qty).n : parseFloat($('#amt').value);
+    if (!(n>0)) { $('#amt').focus(); return; }
+    b.closest('.modal').remove(); consume(id, act, n); return; }
+  if (a==='undo'){ if(undoSnap){ state=JSON.parse(undoSnap); undoSnap=null; commit(); render(); } $('#layer').querySelector('.toast')?.remove(); return; }
+  if (a==='pclose'){ b.closest('.modal,.notif').remove(); return; }
+  if (a==='pgo'){ b.closest('.modal,.notif').remove(); tab='recipes'; render(); return; }
+  if (a==='scancancel'){ ui.scan=null; render(); return; }
+  if (a==='scanadd'){ snap(); const add=ui.scan.list.filter(x=>x.on); add.forEach(x=>state.items.push({...x,id:uid(),on:undefined})); ui.scan=null; commit(); render(); toast(`Dodano ${add.length} produktów do lodówki`, true); return; }
+  if (a==='miss'){ const x=scoreRecipes().find(y=>y.ri===+v); const miss=x.ings.filter(g=>!g.m&&!g.o).map(g=>g.l);
+    snap(); const added=[]; miss.forEach(l=>{ if(!state.shop.some(s=>s.name.toLowerCase()===l.toLowerCase())){ state.shop.push({id:uid(),name:l.charAt(0).toUpperCase()+l.slice(1),done:false}); added.push(l);} });
+    commit(); toast(added.length?`Dodano do listy zakupów: ${added.join(', ')}`:'Te produkty są już na liście', added.length>0); return; }
+  if (a==='rf'){ ui.rf=v; render(); return; }
+  if (a==='cook'){ cookSheet(+v); return; }
+  if (a==='cookok'){ b.closest('.modal').remove(); const plan=cookPlan(+v); snap(); plan.forEach(p=>eatCore(p.id,'eat',p.amt)); commit(); render();
+    toast(`Smacznego! Zużyto ${plan.length} ${plan.length===1?'produkt':plan.length<5?'produkty':'produktów'}`, true); return; }
+  if (a==='stg'){ const s=state.shop.find(x=>x.id===v); s.done=!s.done; commit(); render(); return; }
+  if (a==='sdel'){ snap(); state.shop=state.shop.filter(x=>x.id!==v); commit(); render(); toast('Usunięto z listy', true); return; }
+  if (a==='smv'){ snap(); const s=state.shop.find(x=>x.id===v); toFridge(s.name); state.shop=state.shop.filter(x=>x.id!==v); commit(); render(); toast(`${s.name} w lodówce`, true); return; }
+  if (a==='smvall'){ snap(); const d=state.shop.filter(x=>x.done); d.forEach(s=>toFridge(s.name)); state.shop=state.shop.filter(x=>!x.done); commit(); render(); toast(`Przeniesiono ${d.length} produktów do lodówki`, true); return; }
+  if (a==='reset'){ snap(); state=seed(); commit(); render(); toast('Przywrócono dane przykładowe', true); return; }
+  if (a==='clear'){ snap(); state={items:[],log:[],shop:[]}; commit(); render(); toast('Wyczyszczono wszystkie dane', true); return; }
+});
+document.addEventListener('change', e=>{
+  const t=e.target;
+  if (t.dataset.a?.startsWith('st:')){ ui.scan.list[+t.dataset.a.slice(3)].on=t.checked; const pos=$('#main').scrollTop; render(); $('#main').scrollTop=pos; return; }
+  if (t.id==='sort'){ ui.sort=t.value; renderList(); }
+  if (t.id==='fCat'||t.id==='fLoc') updExp();
+  if (t.id==='fExp'){ ui.manual=true; updExp(); }
+  if (t.id==='fReceipt'||t.id==='fPhoto'){
+    const f=t.files[0]; if(!f) return; const kind=t.id==='fReceipt'?'receipt':'photo';
+    const src = kind==='receipt'?RECEIPT:PHOTO;
+    ui.scan={kind, img:URL.createObjectURL(f), phase:'loading', list:src.map(([n,c,q])=>{const loc=locFor(c);return {...mk(n,c,q,loc,shelf(c,loc,n)),on:true};})};
+    render(); setTimeout(()=>{ if(ui.scan){ ui.scan.phase='done'; if(tab==='add') render(); } }, 1800);
+  }
+});
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if (t.id==='q'){ ui.q=t.value; renderList(); }
+  if (t.id==='amt') updLeft();
+  if (t.id==='fName'){ const g=guess(t.value); if(g){ $('#fCat').value=g[0]; } updExp(); }
+  if (t.id==='sName'){
+    const n=t.value.trim().toLowerCase(); const w=$('#sWarn');
+    const hit = n.length>=3 && state.items.find(x=>{const l=x.name.toLowerCase(); return (l.includes(n)||n.includes(l.split(' ')[0])) && daysLeft(x.exp)>=0;});
+    w.innerHTML = hit ? `<div class="warn">Masz już ${esc(hit.name.toLowerCase())} w lodówce (ważne do ${ddmm(hit.exp)})</div>` : '';
+  }
+});
+document.addEventListener('submit', e=>{
+  e.preventDefault();
+  if (e.target.id==='addForm'){
+    const name=$('#fName').value.trim(); if(!name) return; snap();
+    const cat=$('#fCat').value;
+    state.items.push({id:uid(), name:name.charAt(0).toUpperCase()+name.slice(1), cat, qty:$('#fQty').value.trim()||'1 szt.', loc:$('#fLoc').value, exp:$('#fExp').value||iso(CATS[cat].d), p:CATS[cat].p});
+    commit(); toast(`Dodano: ${name}`, true); $('#fName').value=''; $('#fQty').value='1 szt.'; resetForm(); $('#fName').focus();
+  }
+  if (e.target.id==='shopForm'){
+    const n=$('#sName').value.trim(); if(!n) return;
+    state.shop.push({id:uid(), name:n.charAt(0).toUpperCase()+n.slice(1), done:false}); commit(); render(); $('#sName').focus();
+  }
+});
+
+$('#today').textContent = new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(()=>({state, tab}));
+function start(d){
+  const fresh = !(d && d.state);
+  state = (d && d.state) || load() || seed();
+  tab = (d && d.tab) || 'fridge';
+  save(); render();
+  if (fresh) popup();
+}
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
